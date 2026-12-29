@@ -1,0 +1,68 @@
+
+services:
+
+  sqlserver:
+    build:
+      context: ./sqlserver
+      dockerfile: Dockerfile
+
+    image: proyecto-sqlserver:2019
+    container_name: sqlserver
+    hostname: sqlserver
+    restart: unless-stopped
+
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Developer"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD}"
+
+    ports:
+      - "5519:1433"
+
+    volumes:
+      - sqlserver-data:/var/opt/mssql
+
+    networks:
+      - database-network
+
+
+  dbgate:
+    build:
+      context: ./dbgate
+      dockerfile: Dockerfile
+
+    image: proyecto-dbgate:latest
+    container_name: dbgate
+    restart: unless-stopped
+
+    ports:
+      - "3100:3000"
+
+    environment:
+      CONNECTIONS: "mssql"
+
+      LABEL_mssql: "SQL Server Docker"
+      SERVER_mssql: "sqlserver"
+      PORT_mssql: "1433"
+      USER_mssql: "sa"
+      PASSWORD_mssql: "${SA_PASSWORD}"
+      ENGINE_mssql: "mssql@dbgate-plugin-mssql"
+
+    volumes:
+      - dbgate-data:/root/.dbgate
+
+    networks:
+      - database-network
+
+    depends_on:
+      - sqlserver
+
+
+volumes:
+  sqlserver-data:
+  dbgate-data:
+
+
+networks:
+  database-network:
+    driver: bridge
